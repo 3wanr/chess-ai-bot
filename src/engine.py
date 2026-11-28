@@ -1,13 +1,14 @@
-# Minimax, Alpha-Beta pruning, & move search logic
+# Game engine
 
 import chess
 import random
 
+from src.evaluator import best_move, evaluate_board, load_tables, side_name
+
 board = chess.Board()
 
-
-def side_name(color):
-    return "White" if color == chess.WHITE else "Black"
+DEPTH = 3  # Depth for minimax search
+TABLE_FILE = "data/PST.json"  # Path to the piece-square table file
 
 
 def random_bot_move(board_state):
@@ -16,6 +17,10 @@ def random_bot_move(board_state):
         return None
     random.shuffle(legal_moves)
     return legal_moves[0]
+
+def best_bot_move(board_state, depth=DEPTH):
+    tables = load_tables(TABLE_FILE)
+    return best_move(board_state, depth, tables)
 
 
 def get_game_status(board_state):
@@ -90,6 +95,7 @@ def play_game():
         # Push the move to the board and display the updated board
         board.push(move)
         print(f"{current_player} plays: {move}")
+        print(f"Current Evaluation: {evaluate_board(board, load_tables(TABLE_FILE)):.2f}")
         print(board)
 
         # Check the game status after the player's move
@@ -99,13 +105,15 @@ def play_game():
             break
 
         # Bot's turn
-        bot_move = random_bot_move(board)
+        # bot_move = random_bot_move(board)
+        bot_move = best_bot_move(board, DEPTH)
         if bot_move is None:
             print("No legal moves available for the bot.")
             break
 
         board.push(bot_move)
         print(f"Bot plays: {bot_move}")
+        print(f"Current Evaluation: {evaluate_board(board, load_tables(TABLE_FILE)):.2f}")
         print(board)
 
         status = get_game_status(board)
