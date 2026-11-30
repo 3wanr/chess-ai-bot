@@ -44,7 +44,6 @@ def read_data(path, limit=None):
                     data.append(json.loads(line))
                     if limit and len(data) >= limit:
                         break
-
     else:
         with open(path) as f:
             data = json.load(f)

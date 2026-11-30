@@ -1,5 +1,7 @@
 # load_tables, evaluate_board
 
+import json
+
 import chess
 import numpy as np
 
