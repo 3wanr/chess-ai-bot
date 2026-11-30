@@ -1,34 +1,30 @@
-# Material counts, PSTs, & static evaluation heuristics
+# load_tables, evaluate_board
 
 import chess
 import numpy as np
 
-def construct_X(board):
-    x_vector = [0] * 64 * 12  # 64 squares, 12 piece types (6 for each color)
+from src.config import PIECE_VALUES
 
-    for square in range(64):
-        piece = board.piece_at(square)
-        if piece is not None:
-            piece_type = piece.piece_type - 1  # piece_type is 1-6, we want 0-5
-            color_offset = 0 if piece.color == chess.WHITE else 6
-            index = square * 12 + piece_type + color_offset
-            x_vector[index] = 1
+import chess
+import numpy as np
 
-    return np.array(x_vector)
- 
-def construct_features(board, eval_entry):
-    """
-    Construct a feature vector for a given board position and evaluation entry.
-    Features include material counts, piece-square tables (PSTs), and static evaluation heuristics.
-    """
-    features = []
+from src.config import PIECE_VALUES
 
-    # Piece-square tables (PSTs)
-    pst_features = get_pst_features(board)
-    features.extend(pst_features)
+def load_tables(filename):
+    return np.load(filename)
 
+def evaluate_board(board, tables):
+    if board.is_checkmate():
+        return -100000 if board.turn == chess.WHITE else 100000
+    if board.is_game_over():
+        return 0
 
-    return np.array(features)
-
-def get_pst_features(board):
-    
+    score = 0
+    for sq, piece in board.piece_map().items():
+        kind = piece.piece_type - 1
+        if piece.color == chess.WHITE:
+            score += PIECE_VALUES[piece.piece_type] + tables[kind][sq // 8][sq % 8]
+        else:
+            m = sq ^ 56                          # flip white's table for black
+            score -= PIECE_VALUES[piece.piece_type] + tables[kind][m // 8][m % 8]
+    return score
