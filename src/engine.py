@@ -70,6 +70,20 @@ def get_game_status(board_state):
             "message": f"{side_name(board_state.turn)} is in check.",
         }
 
+    if board_state.turn == chess.WHITE:
+        return {
+            "game_over": False,
+            "type": "normal",
+            "message": "White to move.",
+        }
+
+    else:
+        return {
+            "game_over": False,
+            "type": "normal",
+            "message": "Black to move.",
+        }
+
     return {
         "game_over": False,
         "type": "normal",

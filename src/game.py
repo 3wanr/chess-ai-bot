@@ -52,7 +52,15 @@ def draw():
                 text = font.render(letter.upper(), True, (255, 255, 255) if letter.isupper() else (0, 0, 0))
                 screen.blit(text, (col * TILE + 28, row * TILE + 25))
 
-    message = get_game_status(board)["message"] + " Evaluation: " + str(round(evaluate_board(board, load_tables("data/PST.npy")), 2))
+
+    message = get_game_status(board)["message"]
+    
+    score = evaluate_board(board, load_tables("data/PST.npy"))
+    if abs(score) >= 100000:
+        message += " | Evaluation: checkmate"
+    else:
+        message += f" | Current Evaluation: {score / 100:+.2f} pawns"
+
     screen.blit(small_font.render(message, True, (255, 255, 255)), (10, 660))
     pygame.display.flip()
 
