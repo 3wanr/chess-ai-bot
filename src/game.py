@@ -89,22 +89,25 @@ def click(pos):
     else:
         selected = None
 
+def start_game():
+    global board, selected
+    board = chess.Board()
+    selected = None
+    running = True
+    while running:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                if board.turn == chess.WHITE and not get_game_status(board)["game_over"]:
+                    click(event.pos)
 
-running = True
-while running:
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            running = False
-        if event.type == pygame.MOUSEBUTTONDOWN:
-            if board.turn == chess.WHITE and not get_game_status(board)["game_over"]:
-                click(event.pos)
+        draw()
 
-    draw()
+        # bot's turn
+        if board.turn == chess.BLACK and not get_game_status(board)["game_over"]:
+            move = best_bot_move(board)
+            if move is not None:
+                board.push(move)
 
-    # bot's turn
-    if board.turn == chess.BLACK and not get_game_status(board)["game_over"]:
-        move = best_bot_move(board)
-        if move is not None:
-            board.push(move)
-
-pygame.quit()
+    pygame.quit()
