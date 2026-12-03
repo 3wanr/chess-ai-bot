@@ -1,67 +1,160 @@
-# Chess AI Engine: PGN-Driven Machine Learning Bot
+# Chess AI Bot
 
-An interactive Python chess engine and GUI combining classic Minimax search with heuristic positional evaluation and a PGN dataset pipeline.
+A modular Python chess project that combines a Pygame graphical board, `python-chess` move validation, alpha-beta minimax search, and learned piece-square tables.
 
-- Author: Ewan Robertson
-- Dataset Source: [Lichess Open Database](https://database.lichess.org/) (Standard Games PGN)
-- Repository: [github.com/3wanr/chess-ai-bot](https://github.com/3wanr/chess-ai-bot)
+- **Author:** Ewan Robertson
+- **Repository:** [github.com/3wanr/chess-ai-bot](https://github.com/3wanr/chess-ai-bot)
+- **Dataset:** [chessData.csv](https://www.kaggle.com/datasets/ronakbadhe/chess-evaluations)
 
----
+## Overview
 
-## 📌 Project Summary
+The application lets you play as White against a depth-limited chess engine. You select a piece on the board, select its destination, and the bot responds as Black. The engine evaluates each position with material values and piece-square tables, then searches the move tree using minimax and alpha-beta pruning.
 
-Traditional chess engines such as Stockfish rely primarily on handcrafted position evaluation heuristics and deep search trees (e.g., Alpha-Beta pruning) to determine optimal moves. While exceptionally strong, this computational strategy consumes significant processing power and lacks human-like positional intuition.
+## Features
 
-This project develops a Python-based Chess AI Engine and Graphical User Interface. The system combines classic Minimax search with a rule-based evaluation model utilizing material counts and piece-square position tables. Built using `python-chess` for move validation and `Pygame` for an interactive board interface, the project allows human players to play directly against the AI in real time.
+- Interactive 8×8 Pygame board with chess piece artwork
+- Legal move validation and promotion to a queen
+- Check, checkmate, stalemate, repetition, fifty-move, and insufficient-material status
+- Minimax search with alpha-beta pruning
+- Material and positional board evaluation
+- Ridge-regression training for learned piece-square tables
+- CSV, JSON, and JSONL chess-evaluation dataset support
+- Automated pytest dataset tests
 
----
+## Project Structure
 
-## 🛠️ Architecture & Core Modules
+| Path | Purpose |
+| --- | --- |
+| `main.py` | Launches the Pygame application |
+| `src/game.py` | Board rendering, mouse input, game loop, and game status display |
+| `src/engine.py` | Bot move selection and text/console game helpers |
+| `src/search.py` | Minimax and alpha-beta search implementations |
+| `src/evaluator.py` | Material and piece-square-table position evaluation |
+| `src/dataset.py` | Evaluation dataset loading and board feature extraction |
+| `src/train.py` | Ridge-regression training and PST evaluation |
+| `src/config.py` | Shared paths and piece values |
+| `data/chessData.csv` | Chess positions and engine evaluations used for training |
+| `data/PST.npy` | Numeric learned piece-square table loaded by the engine |
+| `data/PST.txt` | Human-readable copy of the piece-square tables |
+| `assets/` | Piece images used by Pygame |
+| `tests/` | pytest tests |
 
-The repository is organized into modular components for clarity and maintainability:
+## How the Engine Works
 
-| Module | Component | Purpose |
-| :--- | :--- | :--- |
-| `gui.py` | **Pygame Interface** | Handles window event loops, interactive 8x8 grid board rendering, sprite graphics, user input, and asynchronous threading to keep UI responsive during search. |
-| `engine.py` | **Search Engine** | Executes Minimax decision-tree search with Alpha-Beta pruning, move ordering heuristics, and search depth controls. |
-| `evaluator.py` | **Evaluation Module** | Computes static board scores combining piece material counts, piece-square tables (PST), king safety, pawn structure, and center control metrics. |
-| `dataset.py` | **PGN Data Pipeline** | Parses Lichess PGN dumps, filters high-ELO games (≥2000), and generates 8x8 tensor state encodings and feature vectors for learning models. |
-| `main.py` | **Application Entry** | Initializes application modules and launches the interactive game loop. |
+1. Pygame handles user input and redraws the board after every move.
+2. `python-chess` creates the board and verifies that moves are legal.
+3. The evaluator adds piece values to a positional score from `data/PST.npy`:
+   - Pawn: 100
+   - Knight: 320
+   - Bishop: 330
+   - Rook: 500
+   - Queen: 900
+   - King: 0
+4. `src/search.py` explores moves to a default depth of four ply.
+5. Alpha-beta pruning removes branches that cannot affect the selected move.
+6. The engine chooses the move that produces the best score from the bot's perspective.
 
----
+Positive evaluation values favor White; negative values favor Black. Values are expressed in centipawns by the UI, so 100 centipawns is one pawn.
 
-## 📊 Dataset & PGN Data Pipeline
+## Training Learned Piece-Square Tables
 
-The pipeline leverages raw game archives from the [Lichess Open Database](https://database.lichess.org/):
+The training script reads FEN/evaluation pairs from `data/chessData.csv`, converts every position into a 768-value binary piece-location feature vector, and subtracts material so Ridge regression learns only the positional component.
 
-1. **PGN Parsing & Extraction:** Streams and parses large `.pgn` database dumps using `python-chess`.
-2. **Quality Filtering:** Retains high-quality games where player ELO ≥ 2000 to eliminate tactical blunders and focus on strong positional play.
-3. **Tensor State Encoding:** Converts FEN strings into 8x8 spatial tensor representation maps (bitboard planes representing piece positions, active side, castling rights, en passant targets, and repetition counters).
-4. **Feature Vector Extraction:** Extracts heuristic vectors (material balance, mobility, pawn structure, and center control) mapped to outcome targets (+1 for White win, -1 for Black win, 0 for draw).
+Run it with:
 
----
+```bash
+python src/train.py
+```
 
-## 💻 Tech Stack
+The script reports training/test size, fit time, R², MAE, and RMSE against held-out Stockfish evaluations. It compares material alone, raw Ridge predictions, and clipped final piece-square tables.
 
-* **Core Engine Language:** Python 3.x
-* **Chess Rules & Logic:** `python-chess`
-* **GUI Library:** `Pygame`
-* **Data Processing & Math:** `numpy`, `zstandard`
-* **Version Control:** Git / GitHub
+The `data/PST.npy` file is what the game currently loads during evaluation.
 
----
-
-## 🚀 Getting Started
+## Installation
 
 ### Prerequisites
 
-* Python 3.8 or higher
-* `pip` package manager
+- Python 3.8 or newer
+- `pip`
 
-### Installation
+### Setup
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/3wanr/chess-ai-bot.git
-   cd chess-ai-bot
-   ```
+From the repository root:
+
+```bash
+git clone https://github.com/3wanr/chess-ai-bot.git
+cd chess-ai-bot
+python -m venv .venv
+```
+
+Activate the virtual environment:
+
+**Windows PowerShell**
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+**macOS/Linux**
+
+```bash
+source .venv/bin/activate
+```
+
+Install the dependencies:
+
+```bash
+python -m pip install chess pygame numpy scikit-learn pytest
+```
+
+> `requirements.txt` is currently empty. Until it is populated, install the packages manually with the command above.
+
+## Running the Application
+
+Start the GUI from the project root:
+
+```bash
+python main.py
+```
+
+The window displays a White-versus-Black board. Click a White piece and then an allowed destination. After your move, the bot searches and plays Black automatically. Close the window to exit.
+
+A console mode is also available in code through:
+
+```python
+from src.engine import play_game
+
+play_game()
+```
+
+## Running Tests
+
+Run the test suite from the repository root:
+
+```bash
+pytest
+```
+
+The tests cover dataset evaluation parsing and the project is configured with `pytest.ini` to include the repository root in Python's module search path.
+
+## Dataset Format
+
+`src/dataset.read_data()` accepts:
+
+- `.csv` files containing `FEN,eval` rows
+- `.jsonl` files containing evaluation objects
+- `.json` lists or a JSON array of evaluation objects
+
+Centipawn evaluations are returned relative to White. Mate scores are represented by `#+N` or `#-N` in CSV data and converted to a configurable mate value during target extraction.
+
+## Limitations
+
+- The engine is intentionally small and usually searches only four ply.
+- It evaluates no late moves, king safety, pawn structure, or mobility beyond the loaded positional tables.
+- There is no move clock or reversible-move search cache.
+- The GUI supports a human as White against the bot as Black, not two-player or engine-versus-engine modes.
+- The CSV dataset can require substantial memory; training defaults to one million rows.
+
+## License
+
+No license file is currently included in this repository. All rights remain with the repository owner unless a license is added.
